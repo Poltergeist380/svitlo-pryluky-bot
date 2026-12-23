@@ -468,15 +468,24 @@ def _process_telegram_commands(
     if not commands:
         return
 
-    # Deduplicate identical commands sent within the same 5-min window
+    # Deduplicate identical actions sent within the same polling window
     handled: set[str] = set()
     for cmd_obj in commands:
         cmd = cmd_obj.command
-        if cmd in handled:
-            continue
-        handled.add(cmd)
-
         if cmd in ("/start", "/status"):
+            action = "status"
+        elif cmd in ("/schedule", "/grafik"):
+            action = "schedule"
+        elif cmd == "/help":
+            action = "help"
+        else:
+            continue
+
+        if action in handled:
+            continue
+        handled.add(action)
+
+        if action == "status":
             notifier.send_message(
                 build_status_message(
                     config=config,
@@ -486,9 +495,9 @@ def _process_telegram_commands(
                     now_kyiv=now_kyiv,
                 )
             )
-        elif cmd in ("/schedule", "/grafik"):
+        elif action == "schedule":
             notifier.send_message(build_schedule_only_message(config, snapshot, now_kyiv))
-        elif cmd == "/help":
+        elif action == "help":
             notifier.send_message(
                 "<b>🤖 Команди бота світла</b>\n\n"
                 "/status — реальний статус розетки вдома + графік\n"
