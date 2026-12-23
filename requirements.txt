@@ -1,0 +1,2 @@
+# Zero third-party dependencies required on Linux/macOS (Python 3.12+ stdlib only).
+# On Windows without system tzdata, install: tzdata>=2024.1
