@@ -246,7 +246,7 @@ def _process_plug_check(
     if prev_online is None:
         plug_state["online"] = status.online
         plug_state["changed_at"] = now_kyiv.isoformat()
-        logger.info("Initialized Smart Life plug '%s' state: online=%s", status.device_name, status.online)
+        logger.info("Initialized Smart Life plug state.")
         return status
 
     if bool(prev_online) != status.online:

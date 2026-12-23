@@ -142,7 +142,7 @@ class TuyaCloudClient:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except Exception as exc:
-            raise TuyaApiError(f"HTTP error calling Tuya {path_with_query}: {exc}") from exc
+            raise TuyaApiError(f"HTTP error calling Tuya API: {type(exc).__name__}") from exc
 
         if not isinstance(data, dict):
             raise TuyaApiError(f"Unexpected Tuya response type: {type(data).__name__}")
@@ -195,4 +195,4 @@ class TuyaCloudClient:
                 pass
             raise v1_err
 
-        raise TuyaApiError(f"Tuya device response for {dev_id} did not contain online status")
+        raise TuyaApiError("Tuya device response did not contain online status")

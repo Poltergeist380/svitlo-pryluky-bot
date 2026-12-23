@@ -2,10 +2,8 @@ name: Svitlo Pryluky Monitor
 
 on:
   schedule:
-    # Runs every 15 minutes (saves GitHub Free private repo minutes;
-    # change to "*/5 * * * *" if repo is Public or on GitHub Pro,
-    # or "*/30 * * * *" to keep usage under 1,500 min/month on Private Free).
-    - cron: "*/15 * * * *"
+    # Runs every 5 minutes 24/7 (free & unlimited on Public repos)
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       force_summary:
@@ -15,7 +13,7 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: svitlo-pryluky-monitor
@@ -37,12 +35,21 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Restore bot state from cache
+        uses: actions/cache/restore@v4
+        with:
+          path: state/bot_state.json
+          key: svitlo-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            svitlo-state-
+
       - name: Run power & schedule monitor
+        id: monitor
         env:
-          CITY_NAME: "Прилуки"
-          REGION_NAME: "Чернігівська обл."
-          QUEUE_ID: "6.2"
-          REMIND_MINUTES: "35"
+          CITY_NAME: ${{ vars.CITY_NAME || 'Прилуки' }}
+          REGION_NAME: ${{ vars.REGION_NAME || 'Чернігівська обл.' }}
+          QUEUE_ID: ${{ vars.QUEUE_ID || '6.2' }}
+          REMIND_MINUTES: "25"
           MORNING_SUMMARY_HOUR: "7"
           TUYA_REGION: ${{ vars.TUYA_REGION || 'eu' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -51,29 +58,22 @@ jobs:
           TUYA_ACCESS_SECRET: ${{ secrets.TUYA_ACCESS_SECRET }}
           TUYA_DEVICE_ID: ${{ secrets.TUYA_DEVICE_ID }}
         run: |
+          BEFORE_HASH=$(sha256sum state/bot_state.json 2>/dev/null | awk '{print $1}' || true)
           if [ "${{ inputs.force_summary }}" = "true" ]; then
             python bot.py --force-summary
           else
             python bot.py
           fi
+          AFTER_HASH=$(sha256sum state/bot_state.json 2>/dev/null | awk '{print $1}' || true)
+          if [ -f state/bot_state.json ] && [ "$BEFORE_HASH" != "$AFTER_HASH" ]; then
+            echo "state_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "state_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Persist updated bot state
-        run: |
-          if [ ! -f state/bot_state.json ]; then
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/bot_state.json
-          if git diff --cached --quiet; then
-            echo "State unchanged, nothing to commit."
-            exit 0
-          fi
-          git commit -m "chore(state): update bot state [skip ci]"
-          for i in 1 2 3; do
-            if git push; then
-              exit 0
-            fi
-            git pull --rebase --autostash
-          done
-          exit 1
+      - name: Save updated bot state to cache
+        if: steps.monitor.outputs.state_changed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: state/bot_state.json
+          key: svitlo-state-${{ github.run_id }}-${{ github.run_attempt }}
