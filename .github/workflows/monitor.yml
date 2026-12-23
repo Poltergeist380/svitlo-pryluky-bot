@@ -10,7 +10,7 @@ on:
         description: "Надіслати повне зведення в Telegram прямо зараз"
         required: false
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
