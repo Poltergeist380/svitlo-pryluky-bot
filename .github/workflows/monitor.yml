@@ -1,9 +1,7 @@
 name: Svitlo Pryluky Monitor
 
 on:
-  schedule:
-    # Off-peak 5-minute schedule (avoids :00/:15/:30/:45 GitHub cron congestion)
-    - cron: "2-59/5 * * * *"
+  # Triggered every 5 minutes via external scheduler (cron-job.org) or manually
   workflow_dispatch:
     inputs:
       force_summary:
